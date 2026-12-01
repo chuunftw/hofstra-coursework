@@ -27,6 +27,7 @@ Cyber: 10/15/2026 (closed notebook, 70mins)
 ## Finals — December 2026
 
 CSC105 Cyber Optional Exam 12/08 
+- Chapter 6 theory the only theory on optional and final
 
 | Course | Date | Time | Location |
 | --- | --- | --- | --- |
