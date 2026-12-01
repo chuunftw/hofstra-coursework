@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 use std::hash::Hash;
 
-// 1. Reverse each half, keeping the center element in place for odd lengths.
+// 1. Reverse each half and keep the center in place for odd lengths.
 fn flap<T>(v: &Vec<T>) -> Vec<&T> {
     todo!("Implement flap");
 }
