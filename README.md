@@ -26,6 +26,8 @@ Cyber: 10/15/2026 (closed notebook, 70mins)
 
 ## Finals — December 2026
 
+CSC105 Cyber Optional Exam 12/08 
+
 | Course | Date | Time | Location |
 | --- | --- | --- | --- |
 | CSC123 - Programming Languages | Monday, December 14, 2026 | 1:30–3:30 PM | Science and Innovation Center, Room 0126 |
