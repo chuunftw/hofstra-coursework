@@ -1,0 +1,11 @@
+{
+  "name": "MySensorLib",
+  "version": "1.0.0",
+  "description": "Reusable sensor lib",
+  "frameworks": "arduino",
+  "platforms": "*",
+  "build": {
+    "srcDir": ".",
+    "srcFilter": "+<*> -<main.cpp>"
+  }
+}
