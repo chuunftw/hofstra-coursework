@@ -5,7 +5,7 @@
   "frameworks": "arduino",
   "platforms": "*",
   "build": {
-    "srcDir": ".",
+    "srcDir": "src",
     "srcFilter": "+<*> -<main.cpp>"
   }
 }
