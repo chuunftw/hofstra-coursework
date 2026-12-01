@@ -34,5 +34,3 @@ CSC105 Cyber Optional Exam 12/08
 | CSC174 - Deep Learning / Neural Networks | Wednesday, December 16, 2026 | 6:15–7:40 PM | Science and Innovation Center, Room 0126 (SIC-0126) |
 | CSC113 - Embedded Systems | Tuesday, December 15, 2026 | 10:30 AM–12:30 PM | Science and Innovation Center, Room 0100 |
 | CSC105 - Fundamentals of Cybersecurity | Thursday, December 17, 2026 | 1:30–3:30 PM | C. V. Starr Hall, Room 0108 |
-
-*CSC174's screenshot labels the event “Class”; the time above is the one shown in that screenshot.*
