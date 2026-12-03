@@ -1,0 +1,3 @@
+error: no matching package named `csc_7b_fc` found
+location searched: C:\Users\Ryan\Desktop\senior\senior\Year4\Fall\CSC123\csc_7b_fc
+required by package `rust_hw2 v0.1.0 (C:\Users\Ryan\Desktop\senior\senior\Year4\Fall\CSC123\rust\rustHW2)`

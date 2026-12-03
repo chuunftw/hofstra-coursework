@@ -5,35 +5,103 @@ use std::hash::Hash;
 
 // 1. Reverse each half and keep the center in place for odd lengths.
 fn flap<T>(v: &Vec<T>) -> Vec<&T> {
-    todo!("Implement flap");
+    let middle = v.len() / 2;
+    let right_start = middle + v.len() % 2;
+    let mut result = Vec::with_capacity(v.len());
+    result.extend(v[..middle].iter().rev());
+    result.extend(&v[middle..right_start]);
+    result.extend(v[right_start..].iter().rev());
+    result
 }
 
-// 2. Replace this temporary signature with your generic borrowed signature.
-fn union<'a>(v1: &'a Vec<&str>, v2: &'a Vec<&str>) -> Vec<&'a &'a str> {
-    todo!("Implement union");
+// 2. Return one borrow for each distinct value in either vector.
+fn union<'a, T: Eq>(v1: &'a Vec<T>, v2: &'a Vec<T>) -> Vec<&'a T> {
+    let mut result = Vec::new();
+    for item in v1.iter().chain(v2) {
+        if !result.contains(&item) {
+            result.push(item);
+        }
+    }
+    result
 }
 
 // 3a. Explain the diagnostic from the handout's original attempt here.
-// TODO
+// E0502 occurs at friends.insert(...). The outer friends.iter() holds an
+// immutable borrow of friends so it can keep yielding (a, b) pairs. The inner
+// friends.iter() also borrows friends and must keep yielding (c, d) pairs.
+// Cloning a and d produces owned strings, but both iterators still need the
+// set afterward. Insertion needs a mutable borrow and could rearrange the
+// set's storage while those iterators are reading it.
 
 // 3b. Add inferred pairs until the relation is transitively closed.
 fn transitive_closure(friends: &mut HashSet<(String, String)>) {
-    todo!("Implement transitive closure");
+    close_transitively(friends);
+}
+
+fn close_transitively<T: Clone + Hash + Eq>(relation: &mut HashSet<(T, T)>) {
+    loop {
+        let pairs: HashSet<_> = relation.iter().map(|(from, to)| (from, to)).collect();
+        let mut missing = HashSet::new();
+        for &(from, middle) in &pairs {
+            for &(next, to) in &pairs {
+                if middle == next && !pairs.contains(&(from, to)) {
+                    missing.insert((from, to));
+                }
+            }
+        }
+        if missing.is_empty() {
+            break;
+        }
+
+        // Own the new pairs before mutating the set they were inferred from.
+        let additions: Vec<_> = missing
+            .into_iter()
+            .map(|(from, to)| (from.clone(), to.clone()))
+            .collect();
+        relation.extend(additions);
+    }
 }
 
 // 3c. Add reverse pairs without cloning the whole set.
 fn symmetric_closure<T: Clone + Hash + Eq>(relation: &mut HashSet<(T, T)>) {
-    todo!("Implement symmetric closure");
+    let pairs: HashSet<_> = relation.iter().map(|(from, to)| (from, to)).collect();
+    let reverse_pairs: Vec<_> = pairs
+        .iter()
+        .filter(|&&(from, to)| !pairs.contains(&(to, from)))
+        .map(|&(from, to)| (to.clone(), from.clone()))
+        .collect();
+    relation.extend(reverse_pairs);
 }
 
 // 3d. Add pairs until the relation satisfies both closure properties.
 fn transitive_symmetric_closure<T: Clone + Hash + Eq>(relation: &mut HashSet<(T, T)>) {
-    todo!("Implement the combined closure");
+    symmetric_closure(relation);
+    // Every path in a symmetric relation can also be followed in reverse.
+    close_transitively(relation);
 }
 
 // 4. Move elements into permutation order in worst-case O(n) time.
 fn apply_permutation<T>(mut a: Vec<T>, perm: &Vec<usize>) -> Vec<T> {
-    todo!("Implement apply_permutation");
+    let len = a.len();
+    let mut source = Vec::with_capacity(len);
+    while let Some(item) = a.pop() {
+        source.push(Some(item));
+    }
+    source.reverse();
+
+    let mut target = Vec::with_capacity(len);
+    target.resize_with(len, || None);
+    for (slot, &source_index) in target.iter_mut().zip(perm) {
+        std::mem::swap(slot, &mut source[source_index]);
+    }
+
+    // Reuse the emptied input vector to hold the result.
+    for slot in target {
+        if let Some(item) = slot {
+            a.push(item);
+        }
+    }
+    a
 }
 
 #[cfg(test)]
@@ -93,7 +161,23 @@ mod checks {
 
     #[test]
     fn q3d_combined() {
-        todo!("Write your own test for the combined closure");
+        let mut relation = HashSet::from([(1, 2), (2, 3), (4, 4)]);
+        transitive_symmetric_closure(&mut relation);
+        assert_eq!(
+            relation,
+            HashSet::from([
+                (1, 1),
+                (1, 2),
+                (1, 3),
+                (2, 1),
+                (2, 2),
+                (2, 3),
+                (3, 1),
+                (3, 2),
+                (3, 3),
+                (4, 4),
+            ])
+        );
     }
 
     #[test]

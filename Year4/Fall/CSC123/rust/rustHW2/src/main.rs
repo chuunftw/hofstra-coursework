@@ -12,13 +12,23 @@ pub fn compile(e: &Expr) {
             println!("sub ax bx");
             println!("push bx");
         }
-        Plus(_left, _right) => todo!("Compile addition"),
-        Minus(_left, _right) => todo!("Compile subtraction"),
-        Times(_left, _right) => todo!("Compile multiplication"),
-        Divide(_left, _right) => todo!("Compile the quotient"),
-        Mod(_left, _right) => todo!("Compile the remainder"),
+        Plus(left, right) => compile_binary(left, right, "add", "ax"),
+        Minus(left, right) => compile_binary(left, right, "sub", "ax"),
+        Times(left, right) => compile_binary(left, right, "mult", "ax"),
+        Divide(left, right) => compile_binary(left, right, "div", "ax"),
+        Mod(left, right) => compile_binary(left, right, "div", "cx"),
         _ => eprintln!("ERROR: COMPILATION FAILED;"),
     }
+}
+
+fn compile_binary(left: &Expr, right: &Expr, instruction: &str, result_register: &str) {
+    compile(left);
+    compile(right);
+    // The right operand is on top. AM16 takes the source before the destination.
+    println!("pop bx");
+    println!("pop ax");
+    println!("{instruction} bx ax");
+    println!("push {result_register}");
 }
 
 fn main() {
