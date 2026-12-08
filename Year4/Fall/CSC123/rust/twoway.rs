@@ -1,22 +1,3 @@
-//!  **Rust Assignment 2.** Instructions are in the documentation for the [TwowayMap]
-//! struct.
-//!
-//! Reading notes
-//! - Each pair appears in both directions. Keep the maps in agreement and count
-//!   each pair once in `size`.
-//! - `Rc::clone` creates another owner of the same value. `as_ref` borrows
-//!   the value, and `Rc::into_inner` gives it back when one strong owner remains.
-//! - Read `forward_get` and `forward_remove` before writing their backward
-//!   counterparts. Then trace what `set("Monday", 2)` does when Monday is
-//!   paired with 1 and Tuesday is paired with 2.
-//! - The Bimap link describes the harder variant. It uses indices into custom
-//!   hash tables. This starter follows the TwowayMap instructions.
-//!
-//! TwowayMap docs and source:
-//! https://cs.hofstra.edu/~cscccl/csc123/csc_7b_fc/target/doc/csc_7b_fc/twoway/index.html
-//! Bimap docs:
-//! https://cs.hofstra.edu/~cscccl/csc123/csc_7b_fc/target/doc/csc_7b_fc/bimap/index.html
-//! Run from this folder in PowerShell after completing the three methods:
 //! `rustc twoway.rs -o twoway.exe`, then `.\twoway.exe`.
 
 
@@ -58,14 +39,30 @@ impl<TA:Hash+Eq, TB:Hash+Eq> TwowayMap<TA,TB> {
   /// Rc.  Also, given a `x:&Rc<T>`, `x.as_ref()` will give you a `&T`.  This
   /// function should return the previously associated values.
   /// Study the functions that have already been defined for you for hints.
-  pub fn set(&mut self, a:TA, b:TB) -> (Option<TA>,Option<TB>) {
-  
+  pub fn set(&mut self, a: TA, b: TB) -> (Option<TA>, Option<TB>) {
+    let mut old_a = None;
+    let mut old_b = None;
+
+    if let Some((previous_a, previous_b)) = self.forward.remove_entry(&a) {
+      self.backward.remove(&previous_b);
+      self.size -= 1;
+
+      if previous_b.as_ref() == &b {
+        old_a = Rc::into_inner(previous_a);
+      }
+      old_b = Rc::into_inner(previous_b);
+    }
+    let old_a = old_a.or_else(|| self.backward_remove(&b));
+
     let rca = Rc::new(a);
     let rcb = Rc::new(b);
     let rcac = Rc::clone(&rca);
     let rcbc = Rc::clone(&rcb);
-    // ... what else?
-    (None,None)
+    self.forward.insert(rca, rcbc);
+    self.backward.insert(rcb, rcac);
+    self.size += 1;
+
+    (old_a, old_b)
   }//set
 
   /// this function has been defined for you. Note that because of
@@ -78,7 +75,7 @@ impl<TA:Hash+Eq, TB:Hash+Eq> TwowayMap<TA,TB> {
 
   /// complete the definition of this function
   pub fn backward_get(&self,x:&TB) -> Option<&TA> {
-    None
+    self.backward.get(x).map(|left| left.as_ref())
   }
 
   /// This function has been defined for you.  Note that calling
@@ -94,8 +91,13 @@ impl<TA:Hash+Eq, TB:Hash+Eq> TwowayMap<TA,TB> {
   }
 
   /// complete the definition of this function
-  pub fn backward_remove(&mut self, x:&TB) -> Option<TA> {
-    None
+  pub fn backward_remove(&mut self, x: &TB) -> Option<TA> {
+    let aopt = self.backward.remove(x);
+    if let Some(a) = &aopt {
+      self.size -= 1;
+      self.forward.remove(a);
+    }
+    aopt.and_then(|a| Rc::into_inner(a))
   }
 
   /// this function has been defined for you
@@ -143,27 +145,3 @@ pub fn main1() {
 fn main() {
     main1();
 }
-
-/*
-MIT License
-
-Copyright (c) 2024 Chuck Liang
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-*/
