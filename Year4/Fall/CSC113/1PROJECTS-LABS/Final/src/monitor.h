@@ -3,7 +3,6 @@
 #include <cstring>
 #include <cmath>
 
-// Starting limits for the demo. Adjust after checking the room conditions.
 constexpr float TEMP_LIMIT_C = 30.0f;
 constexpr float HUMIDITY_LIMIT = 70.0f;
 

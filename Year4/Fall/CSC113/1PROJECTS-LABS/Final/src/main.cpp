@@ -15,15 +15,21 @@
 #endif
 
 // Reserve GPIO 21 and 22 for the OLED. The original DHT lab used 22.
-constexpr uint8_t DHT_PIN = 27;
+constexpr uint8_t DHT_PIN = 4;
 constexpr uint8_t OLED_SDA = 21;
 constexpr uint8_t OLED_SCL = 22;
-constexpr uint8_t LED_PIN = 26;
-constexpr uint8_t BUZZER_PIN = 25;  // Passive piezo
+constexpr uint8_t LED_PIN = 19;
+constexpr uint8_t BUZZER_PIN = 18;  // Passive piezo
+constexpr uint8_t BUZZER_CHANNEL = 0;
+// Match the red button response in SimonGame.
+constexpr uint32_t BUZZER_FREQUENCY_HZ = 262;
+constexpr unsigned long BUZZER_DURATION_MS = 160;
+constexpr uint8_t BUZZER_PWM_BITS = 10;
+constexpr uint16_t BUZZER_DUTY = 512;  // 50% duty cycle for a full square wave
 constexpr unsigned long SAMPLE_MS = 2000;
 constexpr unsigned long RETRY_MS = 5000;
 
-constexpr char DEVICE_ID[] = "Rc";
+constexpr char DEVICE_ID[] = "Ryan's ESP";
 constexpr char LOCATION[] = "classroom";
 constexpr char MQTT_SERVER[] = "broker.hivemq.com";
 constexpr uint16_t MQTT_PORT = 1883;
@@ -116,14 +122,25 @@ void networkTask(void*) {
     }
 }
 
+constexpr float toFahrenheit(float celsius) {
+    return celsius * 1.8f + 32.0f;
+}
+
+void chirpBuzzer() {
+    ledcWrite(BUZZER_CHANNEL, BUZZER_DUTY);
+    delay(BUZZER_DURATION_MS);
+    ledcWrite(BUZZER_CHANNEL, 0);
+}
+
 void updateOutputs(const Report& report) {
     digitalWrite(LED_PIN, report.settings.ledOn ? HIGH : LOW);
-    static bool buzzing = false;
-    if (report.sounding() != buzzing) {
-        buzzing = report.sounding();
-        if (buzzing) tone(BUZZER_PIN, 2000);
-        else noTone(BUZZER_PIN);
+
+    static bool alarmWasActive = false;
+    const bool alarmSounding = report.sounding();
+    if (alarmSounding && !alarmWasActive) {
+        chirpBuzzer();
     }
+    alarmWasActive = alarmSounding;
 
     oled.setPowerSave(!report.settings.displayOn);
     if (!report.settings.displayOn) return;
@@ -133,7 +150,7 @@ void updateOutputs(const Report& report) {
     oled.print(report.status());
     if (report.valid()) {
         oled.setCursor(0, 28);
-        oled.printf("Temp: %.1f C", report.temp);
+        oled.printf("Temp: %.1f F", toFahrenheit(report.temp));
         oled.setCursor(0, 44);
         oled.printf("Humidity: %.1f%%", report.humidity);
     }
@@ -145,9 +162,10 @@ void updateOutputs(const Report& report) {
 void setup() {
     Serial.begin(115200);
     pinMode(LED_PIN, OUTPUT);
-    pinMode(BUZZER_PIN, OUTPUT);
     digitalWrite(LED_PIN, LOW);
-    digitalWrite(BUZZER_PIN, LOW);
+    ledcSetup(BUZZER_CHANNEL, BUZZER_FREQUENCY_HZ, BUZZER_PWM_BITS);
+    ledcWrite(BUZZER_CHANNEL, 0);
+    ledcAttachPin(BUZZER_PIN, BUZZER_CHANNEL);
     dht.begin();
     oled.begin();
     oled.setFont(u8g2_font_6x12_tr);
@@ -191,7 +209,10 @@ void loop() {
         firstRun = false;
         updateOutputs(report);
         Serial.printf("%s: %s", DEVICE_ID, report.status());
-        if (report.valid()) Serial.printf(" | %.1f C, %.1f%% RH", report.temp, report.humidity);
+        if (report.valid()) {
+            const float tempF = toFahrenheit(report.temp);
+            Serial.printf(" | %.1f F, %.1f%% Relative Humidity", tempF, report.humidity);
+        }
         Serial.println();
         xQueueOverwrite(reportQueue, &report);
     }

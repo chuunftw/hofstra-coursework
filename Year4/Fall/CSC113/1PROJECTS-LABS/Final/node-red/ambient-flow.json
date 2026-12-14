@@ -1,0 +1,280 @@
+[
+  {
+    "id": "113aabbccdd00001",
+    "type": "tab",
+    "label": "CSC113 • Ambient monitor",
+    "disabled": false,
+    "info": "Open /ambient. Starts with a local sample. Click Connect live to use HiveMQ. Click Test sample to disconnect."
+  },
+  {
+    "id": "113aabbccdd00002",
+    "type": "mqtt-broker",
+    "name": "HiveMQ • manual connect",
+    "broker": "broker.hivemq.com",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": false,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "closeTopic": "",
+    "willTopic": ""
+  },
+  {
+    "id": "113aabbccde00001",
+    "z": "113aabbccdd00001",
+    "type": "inject",
+    "name": "Test sample",
+    "x": 140,
+    "y": 80,
+    "wires": [
+      [
+        "113aabbccde00003"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "demo",
+    "payloadType": "str",
+    "once": true,
+    "onceDelay": 0.2,
+    "repeat": "",
+    "crontab": ""
+  },
+  {
+    "id": "113aabbccde00002",
+    "z": "113aabbccdd00001",
+    "type": "inject",
+    "name": "Connect live",
+    "x": 140,
+    "y": 140,
+    "wires": [
+      [
+        "113aabbccde00003"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "live",
+    "payloadType": "str",
+    "once": false,
+    "onceDelay": 0.2,
+    "repeat": "",
+    "crontab": ""
+  },
+  {
+    "id": "113aabbccde00003",
+    "z": "113aabbccdd00001",
+    "type": "function",
+    "name": "Select data source",
+    "x": 410,
+    "y": 110,
+    "wires": [
+      [
+        "113aabbccde00004"
+      ]
+    ],
+    "func": "const live=msg.payload==='live';\nconst old=flow.get('mode');\nflow.set('mode',live?'live':'demo');\nflow.set('at',live?0:Date.now());\nflow.set('report',live?null:{temp:23.6,humidity:45,status:'Normal',alarmEnabled:true,alarmActive:false,ledOn:false,displayOn:true,abnormal:false});\nnode.status({fill:live?'blue':'yellow',shape:'dot',text:live?'Live requested':'Simulation'});\nif(live || old==='live')return {action:live?'connect':'disconnect'};",
+    "outputs": 1,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "113aabbccde00004",
+    "z": "113aabbccdd00001",
+    "type": "mqtt out",
+    "name": "HiveMQ • commands",
+    "x": 760,
+    "y": 150,
+    "wires": [],
+    "broker": "113aabbccdd00002",
+    "topic": "csc113/ambientenv/listen",
+    "qos": "0",
+    "retain": "false",
+    "userProps": "",
+    "correl": "",
+    "expiry": ""
+  },
+  {
+    "id": "113aabbccde00005",
+    "z": "113aabbccdd00001",
+    "type": "mqtt in",
+    "name": "HiveMQ • readings",
+    "x": 150,
+    "y": 230,
+    "wires": [
+      [
+        "113aabbccde00006"
+      ]
+    ],
+    "broker": "113aabbccdd00002",
+    "topic": "csc113/ambientenv/publish",
+    "datatype": "json",
+    "qos": "0",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0
+  },
+  {
+    "id": "113aabbccde00006",
+    "z": "113aabbccdd00001",
+    "type": "function",
+    "name": "Validate Ryan’s ESP",
+    "x": 420,
+    "y": 230,
+    "wires": [],
+    "func": "const p=msg.payload;\nif(flow.get('mode')!=='live'||msg.retain||!p||p.ID!==\"Ryan's ESP\"||typeof p.status!=='string')return;\nconst r={status:p.status.slice(0,40)};\nfor(const key of ['alarmEnabled','ledOn','displayOn','abnormal','alarmActive'])if(typeof p[key]==='boolean')r[key]=p[key];\nif(['Normal','ALARM','High (muted)'].includes(p.status)&&Number.isFinite(p.temp)&&Number.isFinite(p.humidity)){\n r.temp=p.temp;r.humidity=p.humidity;\n}\nflow.set('report',r);flow.set('at',Date.now());\nnode.status({fill:'green',shape:'dot',text:'Last report '+new Date().toLocaleTimeString()});",
+    "outputs": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "113aabbccde00007",
+    "z": "113aabbccdd00001",
+    "type": "http in",
+    "name": "GET /ambient",
+    "x": 160,
+    "y": 330,
+    "wires": [
+      [
+        "113aabbccde00008"
+      ]
+    ],
+    "url": "/ambient",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": ""
+  },
+  {
+    "id": "113aabbccde00009",
+    "z": "113aabbccdd00001",
+    "type": "http in",
+    "name": "GET /ambient/state",
+    "x": 160,
+    "y": 410,
+    "wires": [
+      [
+        "113aabbccde00010"
+      ]
+    ],
+    "url": "/ambient/state",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": ""
+  },
+  {
+    "id": "113aabbccde00011",
+    "z": "113aabbccdd00001",
+    "type": "http in",
+    "name": "POST /ambient/command",
+    "x": 160,
+    "y": 490,
+    "wires": [
+      [
+        "113aabbccde00012"
+      ]
+    ],
+    "url": "/ambient/command",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": ""
+  },
+  {
+    "id": "113aabbccde00008",
+    "z": "113aabbccdd00001",
+    "type": "template",
+    "name": "Dashboard",
+    "x": 420,
+    "y": 330,
+    "wires": [
+      [
+        "113aabbccde00013"
+      ]
+    ],
+    "field": "payload",
+    "fieldType": "msg",
+    "format": "html",
+    "syntax": "plain",
+    "template": "<!doctype html>\n<html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Ambient monitor · CSC113</title>\n<style>\n*{box-sizing:border-box}body{margin:0;background:#f2f5f3;color:#163932;font:16px \"Segoe UI\",sans-serif}main{width:min(930px,93%);margin:5vh auto}header,section,article,.row,.line{display:flex;align-items:center;justify-content:space-between;gap:14px}header{border-bottom:1px solid #ccd9d3;padding-bottom:18px;font-weight:600}h1{font-size:clamp(30px,5vw,48px);letter-spacing:-1.8px;margin:32px 0 4px}p{margin:0;color:#536c65}small{font-weight:700;font-size:12px;letter-spacing:1.5px;text-transform:uppercase}#mode{padding:8px 14px;background:#ffedce;color:#874600;border-radius:50px}section{margin:22px 0 14px;align-items:stretch}article,aside{background:white;border-radius:19px;box-shadow:0 2px 4px #002c1d09;padding:26px}article{flex:1;display:block}article:first-child{background:#104f44;color:white}article+article{background:#d4eae9;color:#124c55}b{display:block;font-size:clamp(39px,7vw,70px);letter-spacing:-2px;margin:8px 0}i{font-size:0.55em;font-style:normal;font-weight:400}h2{font-size:21px;margin:0}aside{margin-top:14px}.line{padding:17px 0;border-bottom:1px solid #e2ebe6}.line:last-child{border:0;padding-bottom:0}.line strong{flex:1}button{cursor:pointer;color:#164f45;background:#edf4ef;border:0;border-radius:10px;font:600 15px \"Segoe UI\";padding:9px 14px}button[role=switch]{width:56px;padding:4px;background:#879892;border-radius:25px}button[role=switch]:after{content:'';display:block;border-radius:50%;background:white;width:24px;height:24px}button[aria-checked=true]{background:#097d60}button[aria-checked=true]:after{margin-left:auto}button:disabled{opacity:.45;cursor:default}footer{margin:18px 0;font-size:14px;color:#50665d}#status{font-size:20px}#alarm{color:#a53614}.hot{color:#ac3016}#message{margin-top:10px} @media(max-width:580px){article,aside{padding:15px}article small{font-size:10px;letter-spacing:.6px}.row{flex-wrap:wrap}section{gap:8px}main{margin:20px auto}header{font-size:14px}}\n</style>\n<main>\n<header><span>CSC113　 /　 Ryan’s ESP</span><small id=\"mode\">Connecting</small></header>\n<h1>Ambient monitor</h1><p id=\"time\">Waiting for the first reading</p>\n<section>\n<article><small>Temperature</small><b><span id=\"temp\">—</span> <i>°F</i></b></article>\n<article><small>Humidity</small><b><span id=\"humidity\">—</span> <i>%</i></b>Relative humidity</article>\n</section>\n<aside class=\"row\"><small>Sensor status</small><strong id=\"status\">Waiting</strong><strong id=\"alarm\"></strong></aside>\n<aside><div class=\"row\"><h2>Device controls</h2><p id=\"hint\"></p></div><div id=\"switches\"></div></aside>\n<footer><div id=\"message\" role=\"status\"></div></footer>\n</main>\n<script>\nconst el=id=>document.getElementById(id), controls={ALARM:['Alarm enabled','alarmEnabled'],LED:['Green LED','ledOn'],DISPLAY:['OLED display','displayOn']};\nlet current={},busy=false,pending=null;\nfor(const [key,[label]] of Object.entries(controls)){\n const line=document.createElement('div');line.className='line';\n line.innerHTML='<strong>'+label+'</strong><span id=\"'+key+'State\">—</span><button disabled role=\"switch\" aria-label=\"'+label+'\" id=\"'+key+'\"></button>';\n el('switches').append(line);el(key).onclick=()=>send(key);\n}\nfunction draw(s){\n current=s;const r=s.report||{};\n el('mode').textContent=s.mode==='demo'?'Simulated':s.stale?'Offline':s.report?'Live':'Waiting';\n el('mode').style.background=s.mode==='live'&&s.report?'#c8f0da':'';\n el('mode').style.color=s.mode==='live'&&s.report?'#125d43':'';\n el('status').textContent=s.stale?'Reading expired':r.status||'No data';\n el('status').className=r.abnormal?'hot':'';\n el('alarm').textContent=r.alarmActive?'Alarm active':'';\n el('time').textContent=s.at?'Last report at '+new Date(s.at).toLocaleTimeString():'Waiting for a report';\n el('temp').textContent=Number.isFinite(r.temp)?(r.temp*1.8+32).toFixed(1):'—';\n el('humidity').textContent=Number.isFinite(r.humidity)?r.humidity.toFixed(1):'—';\n el('hint').textContent=s.mode==='demo'?'Local test only':'Device feedback';\n if(pending&&r[pending.key]===pending.value)pending=null;\n if(pending&&Date.now()>pending.until){pending=null;el('message').textContent='No confirmation from the ESP32.'}\n for(const [key,[label,field]] of Object.entries(controls)){\n const state=r[field], btn=el(key);btn.disabled=busy||!!pending||typeof state!=='boolean';\n btn.setAttribute('aria-checked',String(state===true));el(key+'State').textContent=typeof state!=='boolean'?'—':state?'On':'Off';\n }\n if(!s.mode)el('message').textContent='Dashboard disconnected. Retrying…';\n else if(pending)el('message').textContent='Waiting for the ESP32 to confirm…';\n else if(el('message').textContent!=='No confirmation from the ESP32.')el('message').textContent=s.mode==='demo'?'Sample data only. Switches do not send MQTT commands.':'Live readings expire after 10 seconds without an update.';\n}\nasync function send(key){\n const field=controls[key][1],value=!current.report[field];busy=true;draw(current);el('message').textContent='';\n try{const res=await fetch('ambient/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd:key+(value?'_ON':'_OFF'),mode:current.mode})});\n if(!res.ok)throw Error();if(current.mode==='live')pending={key:field,value,until:Date.now()+6500};\n }catch{el('message').textContent='No confirmation from the ESP32.'}finally{busy=false;refresh()}\n}\nlet reading=false;\nasync function refresh(){if(reading||busy)return;reading=true;try{const r=await fetch('ambient/state',{cache:'no-store',signal:AbortSignal.timeout(3000)});if(!r.ok)throw Error();const s=await r.json();if(!busy)draw(s)}catch{draw({})}finally{reading=false}}\nrefresh();setInterval(refresh,1000);\n</script></html>",
+    "output": "str"
+  },
+  {
+    "id": "113aabbccde00010",
+    "z": "113aabbccdd00001",
+    "type": "function",
+    "name": "Current readings",
+    "x": 420,
+    "y": 410,
+    "wires": [
+      [
+        "113aabbccde00014"
+      ]
+    ],
+    "func": "const mode=flow.get('mode')||'demo',at=flow.get('at')||0;\nconst stale=!!at&&mode==='live'&&Date.now()-at>10000;\nmsg.payload={mode,at,stale,report:stale?null:flow.get('report')||null};\nreturn msg;",
+    "outputs": 1,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "113aabbccde00012",
+    "z": "113aabbccdd00001",
+    "type": "function",
+    "name": "Check switch command",
+    "x": 430,
+    "y": 490,
+    "wires": [
+      [
+        "113aabbccde00014"
+      ],
+      [
+        "113aabbccde00004"
+      ]
+    ],
+    "func": "const {cmd,mode}=msg.payload||{};\nconst keys={ALARM:'alarmEnabled',LED:'ledOn',DISPLAY:'displayOn'};\nconst r=flow.get('report');\nfunction reply(code){msg.statusCode=code;msg.payload={accepted:code<300};return msg;}\nif(!/^application\\/json\\b/i.test(msg.req.headers['content-type']||'')||typeof cmd!=='string'||!/^(ALARM|LED|DISPLAY)_(ON|OFF)$/.test(cmd))return [reply(400),null];\nconst field=keys[cmd.split('_')[0]];\nif(!r||mode!==flow.get('mode')||typeof r[field]!=='boolean')return [reply(409),null];\nif(mode==='demo'){r[field]=cmd.endsWith('_ON');flow.set('report',r);return [reply(200),null];}\nif(mode!=='live'||Date.now()-flow.get('at')>10000)return [reply(409),null];\nreturn [reply(202),{payload:JSON.stringify({ID:\"Ryan's ESP\",cmd}),retain:false,qos:0}];",
+    "outputs": 2,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "113aabbccde00013",
+    "z": "113aabbccdd00001",
+    "type": "http response",
+    "name": "Web page",
+    "x": 750,
+    "y": 330,
+    "wires": [],
+    "statusCode": "",
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store"
+    }
+  },
+  {
+    "id": "113aabbccde00014",
+    "z": "113aabbccdd00001",
+    "type": "http response",
+    "name": "JSON response",
+    "x": 750,
+    "y": 430,
+    "wires": [],
+    "statusCode": "",
+    "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store"
+    }
+  }
+]
