@@ -21,8 +21,7 @@ constexpr uint8_t OLED_SCL = 22;
 constexpr uint8_t LED_PIN = 19;
 constexpr uint8_t BUZZER_PIN = 18;  // Passive piezo
 constexpr uint8_t BUZZER_CHANNEL = 0;
-// Match the red button response in SimonGame.
-constexpr uint32_t BUZZER_FREQUENCY_HZ = 262;
+constexpr uint32_t BUZZER_FREQUENCY_HZ = 2000;
 constexpr unsigned long BUZZER_DURATION_MS = 160;
 constexpr uint8_t BUZZER_PWM_BITS = 10;
 constexpr uint16_t BUZZER_DUTY = 512;  // 50% duty cycle for a full square wave
@@ -38,6 +37,7 @@ constexpr char SUBSCRIBE_TOPIC[] = "csc113/ambientenv/listen";
 
 DHT dht(DHT_PIN, DHT11);
 U8G2_SSD1306_128X64_NONAME_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, OLED_SCL, OLED_SDA);
+bool oledReady = false;
 WiFiClient wifiClient;
 PubSubClient client(wifiClient);
 
@@ -45,7 +45,7 @@ PubSubClient client(wifiClient);
 QueueHandle_t settingsQueue;
 QueueHandle_t reportQueue;
 
-// Only the network task accesses MQTT. Example: {"ID":"Rc","cmd":"LED_ON"}
+// Only the network task accesses MQTT. Example: {"ID":"Ryan's ESP","cmd":"LED_ON"}
 void callback(char* topic, byte* payload, unsigned int length) {
     if (strcmp(topic, SUBSCRIBE_TOPIC) != 0) return;
 
@@ -132,6 +132,21 @@ void chirpBuzzer() {
     ledcWrite(BUZZER_CHANNEL, 0);
 }
 
+bool startDisplay() {
+    Wire.begin(OLED_SDA, OLED_SCL);
+    for (uint8_t address = 0x3C; address <= 0x3D; ++address) {
+        Wire.beginTransmission(address);
+        if (Wire.endTransmission() != 0) continue;
+        oled.setI2CAddress(address << 1);
+        oled.begin();
+        oled.setFont(u8g2_font_6x12_tr);
+        Serial.printf("OLED detected at 0x%02X\n", address);
+        return true;
+    }
+    Serial.println("OLED missing on SDA 21 / SCL 22.");
+    return false;
+}
+
 void updateOutputs(const Report& report) {
     digitalWrite(LED_PIN, report.settings.ledOn ? HIGH : LOW);
 
@@ -142,6 +157,7 @@ void updateOutputs(const Report& report) {
     }
     alarmWasActive = alarmSounding;
 
+    if (!oledReady) return;
     oled.setPowerSave(!report.settings.displayOn);
     if (!report.settings.displayOn) return;
 
@@ -167,8 +183,7 @@ void setup() {
     ledcWrite(BUZZER_CHANNEL, 0);
     ledcAttachPin(BUZZER_PIN, BUZZER_CHANNEL);
     dht.begin();
-    oled.begin();
-    oled.setFont(u8g2_font_6x12_tr);
+    oledReady = startDisplay();
 
     settingsQueue = xQueueCreate(1, sizeof(Settings));
     reportQueue = xQueueCreate(1, sizeof(Report));
