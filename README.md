@@ -11,18 +11,18 @@ TBD
 
 CSC161 - Introduction to Automata Theory  
 TTh: 4:20–5:45 PM  
-Gretchen Ostheimer · Science and Innovation Center, Room 0126
+Gretchen Ostheimer · SIC, Room 0126
 
 CSC156 - Introduction to Machine Learning  
 MW: 11:20 AM–12:45 PM  
-Marco Romanelli · Science and Innovation Center, Room 0126
+Marco Romanelli · SIC, Room 0126
 
 CSC158 - Introduction to AI  
 MW: 2:40–4:05 PM  
-Simona Doboli · Science and Innovation Center, Room 0123
+Simona Doboli · SIC, Room 0123
 
 CSC198S - Senior Seminar  
 T: 11:20 AM–12:15 PM  
-Simona Doboli · Science and Innovation Center, Room 0200
+Simona Doboli · SIC, Room 0200
 
 **Total credits:** 13.5
